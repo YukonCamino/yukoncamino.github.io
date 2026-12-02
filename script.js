@@ -10,6 +10,7 @@ function switchTab(tabName) {
   if (btn && tab) {
     btn.classList.add('active');
     tab.classList.add('active');
+    window.dispatchEvent(new Event('resize'));
   } else {
     // fallback to featured
     document.querySelector('.nav-btn[data-tab="featured"]').classList.add('active');
@@ -30,37 +31,49 @@ const initialTab = location.hash.replace('#', '') || 'featured';
 switchTab(initialTab);
 
 // ── Carousels ──
-function initCarousel(el) {
+function initCarousel(el, i) {
   const track  = el.querySelector('.car-track');
   const slides = el.querySelectorAll('.car-slide');
   const prev   = el.querySelector('.car-prev');
   const next   = el.querySelector('.car-next');
   const visible = 3;
-  let index = 0;
-  const max = slides.length - visible;
+  const max = Math.max(0, slides.length - visible);
+  // Alternate rows drift in opposite directions: 1st, 3rd… right-to-left; 2nd, 4th… left-to-right
+  // (those start at their last photo so there's room to move).
+  const leftToRight = i % 2 === 1;
+  let index = leftToRight ? max : 0;
 
   function slideWidth() {
     return slides[0].offsetWidth;
   }
 
-  function go(n) {
+  // instant: reposition without the slide animation (resizes, tab becoming visible)
+  function go(n, instant) {
     index = Math.max(0, Math.min(n, max));
+    if (instant) track.style.transition = 'none';
     track.style.transform = `translateX(${-index * slideWidth()}px)`;
+    if (instant) { void track.offsetWidth; track.style.transition = ''; }
+  }
+
+  function step() {
+    if (leftToRight) go(index > 0 ? index - 1 : max);
+    else go(index < max ? index + 1 : 0);
   }
 
   prev.addEventListener('click', () => { go(index - 1); resetTimer(); });
   next.addEventListener('click', () => { go(index + 1); resetTimer(); });
 
-  window.addEventListener('resize', () => go(index));
+  window.addEventListener('resize', () => go(index, true));
+  go(index, true);
 
   // auto-scroll every 3 seconds, pause on hover
-  let timer = setInterval(() => go(index < max ? index + 1 : 0), 3000);
+  let timer = setInterval(step, 3000);
   function resetTimer() {
     clearInterval(timer);
-    timer = setInterval(() => go(index < max ? index + 1 : 0), 3000);
+    timer = setInterval(step, 3000);
   }
   el.addEventListener('mouseenter', () => clearInterval(timer));
-  el.addEventListener('mouseleave', () => { timer = setInterval(() => go(index < max ? index + 1 : 0), 3000); });
+  el.addEventListener('mouseleave', () => { timer = setInterval(step, 3000); });
 
   slides.forEach(slide => {
     slide.querySelector('img').addEventListener('click', e => openLightbox(e.target));
