@@ -33,38 +33,54 @@ switchTab(initialTab);
 // ── Carousels ──
 function initCarousel(el, i) {
   const track  = el.querySelector('.car-track');
-  const slides = el.querySelectorAll('.car-slide');
   const prev   = el.querySelector('.car-prev');
   const next   = el.querySelector('.car-next');
-  const visible = 3;
-  const max = Math.max(0, slides.length - visible);
-  // Alternate rows drift in opposite directions: 1st, 3rd… right-to-left; 2nd, 4th… left-to-right
-  // (those start at their last photo so there's room to move).
+  const originals = Array.from(track.querySelectorAll('.car-slide'));
+  const n = originals.length;
+
+  // Endless loop: a second copy of every slide follows the first. Position n looks exactly
+  // like position 0, so at either end we hop between them instantly and keep going.
+  originals.forEach(slide => {
+    const copy = slide.cloneNode(true);
+    copy.classList.add('clone');
+    copy.setAttribute('aria-hidden', 'true');
+    const original = slide.querySelector('img');
+    copy.querySelector('img').addEventListener('click', () => openLightbox(original));
+    track.appendChild(copy);
+  });
+  originals.forEach(slide => {
+    slide.querySelector('img').addEventListener('click', e => openLightbox(e.target));
+  });
+
+  // Alternate rows drift in opposite directions: 1st, 3rd… right-to-left; 2nd, 4th… left-to-right.
   const leftToRight = i % 2 === 1;
-  let index = leftToRight ? max : 0;
+  let index = 0;
 
   function slideWidth() {
-    return slides[0].offsetWidth;
+    return originals[0].offsetWidth;
   }
 
-  // instant: reposition without the slide animation (resizes, tab becoming visible)
-  function go(n, instant) {
-    index = Math.max(0, Math.min(n, max));
+  // instant: reposition without the slide animation (loop hops, resizes, tab becoming visible)
+  function go(k, instant) {
+    index = k;
     if (instant) track.style.transition = 'none';
     track.style.transform = `translateX(${-index * slideWidth()}px)`;
     if (instant) { void track.offsetWidth; track.style.transition = ''; }
   }
 
-  function step() {
-    if (leftToRight) go(index > 0 ? index - 1 : max);
-    else go(index < max ? index + 1 : 0);
+  function move(d) {
+    if (d > 0 && index >= n) go(index - n, true);
+    if (d < 0 && index <= 0) go(index + n, true);
+    go(index + d);
   }
 
-  prev.addEventListener('click', () => { go(index - 1); resetTimer(); });
-  next.addEventListener('click', () => { go(index + 1); resetTimer(); });
+  const step = () => move(leftToRight ? -1 : 1);
+
+  prev.addEventListener('click', () => { move(-1); resetTimer(); });
+  next.addEventListener('click', () => { move(1); resetTimer(); });
 
   window.addEventListener('resize', () => go(index, true));
-  go(index, true);
+  go(0, true);
 
   // auto-scroll every 3 seconds, pause on hover
   let timer = setInterval(step, 3000);
@@ -74,10 +90,6 @@ function initCarousel(el, i) {
   }
   el.addEventListener('mouseenter', () => clearInterval(timer));
   el.addEventListener('mouseleave', () => { timer = setInterval(step, 3000); });
-
-  slides.forEach(slide => {
-    slide.querySelector('img').addEventListener('click', e => openLightbox(e.target));
-  });
 }
 
 document.querySelectorAll('.carousel').forEach(initCarousel);
@@ -94,7 +106,7 @@ let allPhotos = [];
 let lbIndex = 0;
 
 function buildPhotoList() {
-  allPhotos = Array.from(document.querySelectorAll('#photo .car-slide img'));
+  allPhotos = Array.from(document.querySelectorAll('#photo .car-slide:not(.clone) img'));
 }
 
 function openLightbox(img) {
