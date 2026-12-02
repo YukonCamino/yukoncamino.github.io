@@ -188,7 +188,6 @@ nav {
 /* ── Global centering ── */
 .video-stack,
 .carousel-section,
-.poster-grid,
 .contact-wrap,
 .load-more-wrap {
   max-width: 1200px;
@@ -257,23 +256,6 @@ nav {
 .carousel:hover .car-btn { opacity: 1; }
 .car-prev { left: 0; }
 .car-next { right: 0; }
-
-/* ── Movie poster grid ── */
-.poster-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  padding: 8px 48px 48px;
-  max-width: 1200px;
-}
-
-.poster-card img {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  display: block;
-  cursor: pointer;
-}
 
 /* ── Lightbox ── */
 .lightbox {

@@ -81,13 +81,8 @@ let allPhotos = [];
 let lbIndex = 0;
 
 function buildPhotoList() {
-  allPhotos = Array.from(document.querySelectorAll('#photo .car-slide img, #photo .poster-card img'));
+  allPhotos = Array.from(document.querySelectorAll('#photo .car-slide img'));
 }
-
-// Wire poster grid clicks to lightbox
-document.querySelectorAll('.poster-card img').forEach(img => {
-  img.addEventListener('click', () => openLightbox(img));
-});
 
 function openLightbox(img) {
   buildPhotoList();
